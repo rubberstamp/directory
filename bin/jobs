@@ -60,11 +60,10 @@ begin
   puts "Queue database path: #{ENV.fetch("SQLITE_QUEUE_DATABASE", "storage/production_queue.sqlite3")}"
   puts "Rails queue adapter: #{Rails.application.config.active_job.queue_adapter.inspect}"
   
-  concurrency = ENV.fetch("SOLID_QUEUE_CONCURRENCY", "3").to_i
-  puts "Using worker concurrency: #{concurrency}"
-  
+  # Thread and process counts come from config/queue.yml; `jobs start`
+  # rejects a --threads flag and exits.
   require "solid_queue/cli"
-  SolidQueue::Cli.start(["start", "--threads=#{concurrency}"] + ARGV)
+  SolidQueue::Cli.start(["start"] + ARGV)
 rescue => e
   puts "Error starting SolidQueue: #{e.message}"
   puts e.backtrace.join("\n")
