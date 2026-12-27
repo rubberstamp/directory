@@ -11,8 +11,10 @@ console_command = "/rails/bin/rails console"
     NODE_VERSION = "16.15.1"
     RUBY_VERSION = "3.2.6"
 
-[deploy]
-  release_command = "bin/rails fly:release"
+# No release_command: Fly's release machine has no volume, so `db:prepare`
+# there only ever touched a throwaway SQLite file (and fails while seeding it).
+# Run migrations against the real database with:
+#   fly ssh console -C "/rails/bin/rails db:migrate"
 
 [env]
   PORT = "3000"
