@@ -11,8 +11,10 @@ console_command = "/rails/bin/rails console"
     NODE_VERSION = "16.15.1"
     RUBY_VERSION = "3.2.6"
 
-[deploy]
-  release_command = "bin/rails fly:release"
+# No release_command: Fly's release machine has no volume, so `db:prepare`
+# there only ever touched a throwaway SQLite file (and fails while seeding it).
+# Run migrations against the real database with:
+#   fly ssh console -C "/rails/bin/rails db:migrate"
 
 [env]
   PORT = "3000"
@@ -23,7 +25,10 @@ console_command = "/rails/bin/rails console"
   SQLITE_CABLE_DATABASE = "/data/production_cable.sqlite3"
   RAILS_LOG_TO_STDOUT = "true"
   RAILS_SERVE_STATIC_FILES = "true"
-  SOLID_QUEUE_CONCURRENCY = "2"  # Number of worker threads
+  # Run Solid Queue inside Puma on the app machine. The queue lives in SQLite
+  # on the app machine's volume, and Fly volumes can't be shared, so a separate
+  # worker machine can never see the jobs the app enqueues.
+  SOLID_QUEUE_IN_PUMA = "true"
   RAILS_LOG_LEVEL = "debug"      # Enable detailed logging temporarily
 
 [http_service]
@@ -32,7 +37,7 @@ console_command = "/rails/bin/rails console"
   auto_stop_machines = false
   auto_start_machines = true
   min_machines_running = 1
-  processes = ["app", "worker"]  # Run both processes on the same machine
+  processes = ["app"]
   restart_policy = "always"
 
   [http_service.concurrency]
@@ -47,17 +52,10 @@ console_command = "/rails/bin/rails console"
 
 [processes]
   app = "bin/rails server -p 3000"
-  worker = "bin/jobs"
 
 [[vm]]
   processes = ["app"]
   memory = "1024mb"
-  cpu_kind = "shared"
-  cpus = 1
-
-[[vm]]
-  processes = ["worker"]
-  memory = "512mb"
   cpu_kind = "shared"
   cpus = 1
 
